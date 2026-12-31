@@ -1,530 +1,478 @@
-﻿@model IEnumerable<FisioFlow_Web.Areas.Admin.Models.PatientViewModel>
+﻿
+@model FisioFlow_Web.Areas.Admin.Models.PaginationViewModel<FisioFlow_Web.Areas.Admin.Models.PatientViewModel>
 
 @{
     ViewData["Title"] = "Pacientes";
-    var total = Model.Count();
+
+    int currentPage = Model.PageNumber;
+    int totalPages = Model.TotalPages;
+
+    int startPage = Math.Max(1, currentPage - 2);
+    int endPage = Math.Min(totalPages, currentPage + 2);
 }
 
-
-<div class="container-fluid px-4">
-
+<div class="container-fluid py-4">
 
     <!-- Cabeçalho -->
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
 
         <div>
-
-            <h2 class="fw-bold mb-1">
-
-                <i class="fa-solid fa-users text-primary"></i>
-
+            <h3 class="fw-bold mb-1">
+                <i class="fas fa-users text-primary me-2"></i>
                 Pacientes
-
-            </h2>
-
+            </h3>
 
             <p class="text-muted mb-0">
-
-                Gerencie os pacientes cadastrados no sistema.
-
+                Gerenciamento e acompanhamento dos pacientes cadastrados.
             </p>
-
-
         </div>
 
-
-
-        <a asp-action="Create"
-           class="btn btn-primary btn-lg shadow-sm">
-
-
-            <i class="fa-solid fa-user-plus me-2"></i>
-
-            Novo Paciente
-
-
+        <a asp-area="Admin"
+           asp-controller="Patients"
+           asp-action="Create"
+           class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>
+            Novo paciente
         </a>
 
-
     </div>
 
+    <!-- Mensagens -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle me-2"></i>
+            @TempData["Success"]
 
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
 
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            @TempData["Error"]
 
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
 
-    <!-- Estatística -->
+    <!-- Indicadores -->
+    <div class="row g-3 mb-4">
 
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
 
-    <div class="row mb-4">
-
-
-        <div class="col-xl-3 col-md-6">
-
-
-            <div class="card border-0 shadow-sm">
-
-
-                <div class="card-body d-flex align-items-center">
-
-
-                    <div class="rounded-circle bg-primary bg-opacity-10 
-                                text-primary d-flex justify-content-center 
-                                align-items-center"
-                         style="width:60px;height:60px">
-
-
-                        <i class="fa-solid fa-user-group fa-xl"></i>
-
-
+                    <div>
+                        <p class="text-muted mb-1">Total de pacientes</p>
+                        <h3 class="fw-bold mb-0">@Model.TotalItems</h3>
                     </div>
 
-
-
-                    <div class="ms-3">
-
-
-                        <span class="text-muted">
-
-                            Total pacientes
-
-                        </span>
-
-
-
-                        <h3 class="fw-bold mb-0">
-
-                            @total
-
-                        </h3>
-
-
+                    <div class="rounded-circle bg-primary bg-opacity-10 p-3">
+                        <i class="fas fa-users text-primary fs-4"></i>
                     </div>
-
 
                 </div>
-
-
             </div>
-
-
         </div>
 
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
 
+                    <div>
+                        <p class="text-muted mb-1">Página atual</p>
+                        <h3 class="fw-bold mb-0">
+                            @currentPage
+                            <small class="text-muted fs-6">/ @totalPages</small>
+                        </h3>
+                    </div>
+
+                    <div class="rounded-circle bg-success bg-opacity-10 p-3">
+                        <i class="fas fa-file-alt text-success fs-4"></i>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
+
+                    <div>
+                        <p class="text-muted mb-1">Registros por página</p>
+                        <h3 class="fw-bold mb-0">@Model.PageSize</h3>
+                    </div>
+
+                    <div class="rounded-circle bg-info bg-opacity-10 p-3">
+                        <i class="fas fa-list text-info fs-4"></i>
+                    </div>
+
+                </div>
+            </div>
+        </div>
 
     </div>
 
-
-
-
-
-
-
-    <!-- Lista de Pacientes -->
-
-
+    <!-- Tabela -->
     <div class="card border-0 shadow-sm">
-
-
 
         <div class="card-header bg-white border-0 py-3">
 
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
 
-            <h5 class="mb-0 fw-bold">
+                <div>
+                    <h5 class="fw-bold mb-1">Lista de pacientes</h5>
+                    <small class="text-muted">
+                        Pacientes cadastrados no sistema.
+                    </small>
+                </div>
 
+                <form method="get"
+                      asp-area="Admin"
+                      asp-controller="Patients"
+                      asp-action="Index"
+                      class="d-flex align-items-center gap-2">
 
-                <i class="fa-solid fa-list text-primary me-2"></i>
+                    <label for="pageSize" class="text-muted small">
+                        Exibir:
+                    </label>
 
+                    <select id="pageSize"
+                            name="pageSize"
+                            class="form-select form-select-sm"
+                            style="width: 85px;">
 
-                Lista de Pacientes
+                        @foreach (int size in new[] { 10, 20, 50, 100 })
+                        {
+                            if (Model.PageSize == size)
+                            {
+                                <option value="@size" selected>@size</option>
+                            }
+                            else
+                            {
+                                <option value="@size">@size</option>
+                            }
+                        }
 
+                    </select>
 
-            </h5>
+                    <input type="hidden"
+                           name="pageNumber"
+                           value="1" />
 
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-primary">
+                        Aplicar
+                    </button>
+
+                </form>
+
+            </div>
 
         </div>
 
+        <div class="card-body p-0">
 
-
-
-
-        <div class="card-body">
-
-
-
-            @if (!Model.Any())
+            @if (Model.Data != null && Model.Data.Any())
             {
-
-
-                <div class="alert alert-info">
-
-
-                    <i class="fa-solid fa-circle-info me-2"></i>
-
-
-                    Nenhum paciente cadastrado.
-
-
-                </div>
-
-
-            }
-            else
-            {
-
-
-
                 <div class="table-responsive">
 
+                    <table class="table table-hover align-middle mb-0">
 
-                    <table class="table align-middle table-hover">
-
-
-
-                        <thead>
-
+                        <thead class="table-light">
 
                             <tr>
-
-
-                                <th>
-                                    Código
-                                </th>
-
-
-                                <th>
-                                    Paciente
-                                </th>
-
-
-                                <th>
-                                    CPF
-                                </th>
-
-
-                                <th>
-                                    Email
-                                </th>
-
-
-                                <th>
-                                    Nascimento
-                                </th>
-
-
-                                <th>
-                                    Status
-                                </th>
-
-
-                                <th class="text-center">
-                                    Ações
-                                </th>
-
-
+                                <th class="ps-4">Paciente</th>
+                                <th>CPF</th>
+                                <th>Telefone</th>
+                                <th>E-mail</th>
+                                <th>Cidade</th>
+                                <th>Status</th>
+                                <th class="text-center">Ações</th>
                             </tr>
-
 
                         </thead>
 
-
-
-
-
                         <tbody>
 
-
-
-                            @foreach(var patient in Model)
+                            @foreach (var patient in Model.Data)
                             {
-
-
-
-                                var initials = string.IsNullOrEmpty(patient.Name)
-                                    ? "?"
-                                    : patient.Name.Substring(0,1).ToUpper();
-
-
-
-
                                 <tr>
 
+                                    <td class="ps-4">
 
-                                    <!-- Código -->
+                                        <div class="d-flex align-items-center gap-3">
 
+                                            <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold"
+                                                 style="width: 42px; height: 42px; min-width: 42px;">
 
-                                    <td>
-
-
-                                        <span class="badge bg-light text-dark">
-
-
-                                            #@patient.PatientId
-
-
-                                        </span>
-
-
-                                    </td>
-
-
-
-
-
-
-                                    <!-- Paciente -->
-
-
-                                    <td>
-
-
-                                        <div class="d-flex align-items-center">
-
-
-
-                                            <div class="rounded-circle 
-                                                        bg-primary 
-                                                        text-white 
-                                                        fw-bold
-                                                        d-flex 
-                                                        justify-content-center 
-                                                        align-items-center"
-                                                 style="width:42px;height:42px">
-
-
-                                                @initials
-
+                                                @(string.IsNullOrWhiteSpace(patient.Name)
+                                                    ? "?"
+                                                    : patient.Name.Substring(0, 1).ToUpper())
 
                                             </div>
 
-
-
-
-                                            <div class="ms-3">
-
-
-                                                <strong>
-
+                                            <div>
+                                                <div class="fw-semibold">
                                                     @patient.Name
-
-                                                </strong>
-
-
-
-                                                <br />
-
+                                                </div>
 
                                                 <small class="text-muted">
-
-                                                    Paciente
-
+                                                    Código: #@patient.PatientId
                                                 </small>
-
-
                                             </div>
-
-
 
                                         </div>
 
-
-
                                     </td>
 
-
-
-
-
-
-                                    <!-- CPF -->
-
-
                                     <td>
-
-
-                                        <i class="fa-solid fa-id-card text-muted me-1"></i>
-
-
                                         @patient.CPF
-
-
                                     </td>
 
-
-
-
-
-
-                                    <!-- Email -->
-
+                                    <td>
+                                        @patient.Phone
+                                    </td>
 
                                     <td>
-
-
-                                        <i class="fa-solid fa-envelope text-muted me-1"></i>
-
-
                                         @patient.Email
-
-
                                     </td>
 
-
-
-
-
-
-                                    <!-- Nascimento -->
-
+                                    <td>
+                                        @patient.City / @patient.State
+                                    </td>
 
                                     <td>
 
-
-                                        <i class="fa-solid fa-calendar text-muted me-1"></i>
-
-
-                                        @patient.BirthDate.ToString("dd/MM/yyyy")
-
-
-                                    </td>
-
-
-
-
-
-
-                                    <!-- Status -->
-
-
-                                    <td>
-
-
-                                        @if(patient.Status)
+                                        @if (patient.Status)
                                         {
-
-
-                                            <span class="badge bg-success">
-
-                                                <i class="fa-solid fa-circle-check me-1"></i>
-
+                                            <span class="badge bg-success bg-opacity-10 text-success">
+                                                <i class="fas fa-check-circle me-1"></i>
                                                 Ativo
-
                                             </span>
-
-
                                         }
                                         else
                                         {
-
-
-                                            <span class="badge bg-danger">
-
-                                                <i class="fa-solid fa-circle-xmark me-1"></i>
-
+                                            <span class="badge bg-secondary bg-opacity-10 text-secondary">
+                                                <i class="fas fa-ban me-1"></i>
                                                 Inativo
-
                                             </span>
-
-
                                         }
-
 
                                     </td>
 
-
-
-
-
-
-
-                                    <!-- Ações -->
-
-
                                     <td class="text-center">
 
+                                        <div class="d-flex justify-content-center gap-1">
 
-                                        <div class="btn-group">
+                                            <a asp-area="Admin"
+                                               asp-controller="Patients"
+                                               asp-action="Details"
+                                               asp-route-id="@patient.PatientId"
+                                               class="btn btn-sm btn-outline-info"
+                                               title="Visualizar">
 
+                                                <i class="fas fa-eye"></i>
 
-                                            <a asp-action="Details"
+                                            </a>
+
+                                            <a asp-area="Admin"
+                                               asp-controller="Patients"
+                                               asp-action="Update"
                                                asp-route-id="@patient.PatientId"
                                                class="btn btn-sm btn-outline-primary"
-                                               title="Detalhes">
-
-
-                                                <i class="fa-solid fa-eye"></i>
-
-
-                                            </a>
-
-
-
-
-
-                                            <a asp-action="Update"
-                                               asp-route-id="@patient.PatientId"
-                                               class="btn btn-sm btn-outline-warning"
                                                title="Editar">
 
-
-                                                <i class="fa-solid fa-pen"></i>
-
+                                                <i class="fas fa-edit"></i>
 
                                             </a>
 
-
-
-
-
-                                            <a asp-action="Delete"
+                                            <a asp-area="Admin"
+                                               asp-controller="Patients"
+                                               asp-action="Delete"
                                                asp-route-id="@patient.PatientId"
                                                class="btn btn-sm btn-outline-danger"
                                                title="Excluir">
 
-
-                                                <i class="fa-solid fa-trash"></i>
-
+                                                <i class="fas fa-trash-alt"></i>
 
                                             </a>
 
-
                                         </div>
-
 
                                     </td>
 
-
-
-
                                 </tr>
-
-
                             }
-
-
-
 
                         </tbody>
 
-
-
                     </table>
 
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+
+                    <i class="fas fa-users-slash text-muted fs-1 mb-3"></i>
+
+                    <h5 class="fw-semibold">
+                        Nenhum paciente encontrado
+                    </h5>
+
+                    <p class="text-muted mb-3">
+                        Ainda não existem pacientes nesta listagem.
+                    </p>
+
+                    <a asp-area="Admin"
+                       asp-controller="Patients"
+                       asp-action="Create"
+                       class="btn btn-primary">
+
+                        <i class="fas fa-plus me-2"></i>
+                        Cadastrar paciente
+
+                    </a>
 
                 </div>
-
-
             }
-
-
 
         </div>
 
+        <!-- Rodapé e paginação -->
+        @if (Model.TotalItems > 0)
+        {
+            <div class="card-footer bg-white border-0 py-3">
 
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+
+                    <div class="text-muted small">
+
+                        Exibindo
+
+                        <strong>
+                            @(((currentPage - 1) * Model.PageSize) + 1)
+                        </strong>
+
+                        até
+
+                        <strong>
+                            @(Math.Min(currentPage * Model.PageSize, Model.TotalItems))
+                        </strong>
+
+                        de
+
+                        <strong>@Model.TotalItems</strong>
+
+                        pacientes
+
+                    </div>
+
+                    @if (totalPages > 1)
+                    {
+                        <nav aria-label="Paginação de pacientes">
+
+                            <ul class="pagination pagination-sm mb-0 flex-wrap">
+
+                                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+
+                                    <a class="page-link"
+                                       asp-area="Admin"
+                                       asp-controller="Patients"
+                                       asp-action="Index"
+                                       asp-route-pageNumber="1"
+                                       asp-route-pageSize="@Model.PageSize">
+
+                                        Primeira
+
+                                    </a>
+
+                                </li>
+
+                                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+
+                                    <a class="page-link"
+                                       asp-area="Admin"
+                                       asp-controller="Patients"
+                                       asp-action="Index"
+                                       asp-route-pageNumber="@(Math.Max(1, currentPage - 1))"
+                                       asp-route-pageSize="@Model.PageSize">
+
+                                        <i class="fas fa-chevron-left"></i>
+
+                                    </a>
+
+                                </li>
+
+                                @for (int page = startPage; page <= endPage; page++)
+                                {
+                                    <li class="page-item @(page == currentPage ? "active" : "")">
+
+                                        <a class="page-link"
+                                           asp-area="Admin"
+                                           asp-controller="Patients"
+                                           asp-action="Index"
+                                           asp-route-pageNumber="@(page)"
+                                           asp-route-pageSize="@Model.PageSize">
+
+                                            @(page)
+
+                                        </a>
+
+                                    </li>
+                                }
+
+                                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+
+                                    <a class="page-link"
+                                       asp-area="Admin"
+                                       asp-controller="Patients"
+                                       asp-action="Index"
+                                       asp-route-pageNumber="@(Math.Min(totalPages, currentPage + 1))"
+                                       asp-route-pageSize="@Model.PageSize">
+
+                                        <i class="fas fa-chevron-right"></i>
+
+                                    </a>
+
+                                </li>
+
+                                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+
+                                    <a class="page-link"
+                                       asp-area="Admin"
+                                       asp-controller="Patients"
+                                       asp-action="Index"
+                                       asp-route-pageNumber="@totalPages"
+                                       asp-route-pageSize="@Model.PageSize">
+
+                                        Última
+
+                                    </a>
+
+                                </li>
+
+                            </ul>
+
+                        </nav>
+                    }
+
+                </div>
+
+            </div>
+        }
 
     </div>
-
-
 
 </div>

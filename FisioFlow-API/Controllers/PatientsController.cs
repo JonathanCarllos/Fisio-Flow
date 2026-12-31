@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿
+using AutoMapper;
 using FisioFlow_API.DTOs;
 using FisioFlow_API.Models;
 using FisioFlow_API.Repositories.Contracts;
@@ -15,7 +16,6 @@ namespace FisioFlow_API.Controllers
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
 
-
         public PatientsController(
             IUnitOfWork unitOfWork,
             IMapper mapper)
@@ -24,23 +24,29 @@ namespace FisioFlow_API.Controllers
             _mapper = mapper;
         }
 
-
-
-        // GET: api/Patients
+        // GET: api/Patients?pageNumber=1&pageSize=10
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<PatientDTO>>> GetPatients()
+        [ProducesResponseType(
+            typeof(PaginationDTO<PatientDTO>),
+            StatusCodes.Status200OK)]
+        public async Task<ActionResult<PaginationDTO<PatientDTO>>> GetPatients(
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10)
         {
             var patients = await _unitOfWork.PatientRepository
-                .GetAllPatientsAsync();
+                .GetPatientsAsync(pageNumber, pageSize);
 
-
-            var result = _mapper.Map<IEnumerable<PatientDTO>>(patients);
-
+            var result = new PaginationDTO<PatientDTO>
+            {
+                Data = _mapper.Map<List<PatientDTO>>(patients.Data),
+                PageNumber = patients.PageNumber,
+                PageSize = patients.PageSize,
+                TotalItems = patients.TotalItems,
+                TotalPages = patients.TotalPages
+            };
 
             return Ok(result);
         }
-
-
 
         // GET: api/Patients/{id}
         [HttpGet("{id:int}")]
@@ -48,7 +54,6 @@ namespace FisioFlow_API.Controllers
         {
             var patient = await _unitOfWork.PatientRepository
                 .GetPatientByIdAsync(id);
-
 
             if (patient is null)
             {
@@ -58,21 +63,16 @@ namespace FisioFlow_API.Controllers
                 });
             }
 
-
             var result = _mapper.Map<PatientDTO>(patient);
-
 
             return Ok(result);
         }
-
-
 
         // POST: api/Patients
         [HttpPost]
         public async Task<ActionResult<PatientDTO>> CreatePatient(
             PatientDTO dto)
         {
-
             if (dto is null)
             {
                 return BadRequest(new
@@ -81,19 +81,14 @@ namespace FisioFlow_API.Controllers
                 });
             }
 
-
             var patient = _mapper.Map<Patient>(dto);
-
 
             await _unitOfWork.PatientRepository
                 .AddPatientAsync(patient);
 
-
             await _unitOfWork.Commit();
 
-
             var result = _mapper.Map<PatientDTO>(patient);
-
 
             return CreatedAtAction(
                 nameof(GetPatient),
@@ -102,15 +97,12 @@ namespace FisioFlow_API.Controllers
             );
         }
 
-
-
         // PUT: api/Patients/{id}
         [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdatePatient(
             int id,
             PatientDTO dto)
         {
-
             if (dto is null)
             {
                 return BadRequest(new
@@ -118,7 +110,6 @@ namespace FisioFlow_API.Controllers
                     message = "Os dados do paciente são obrigatórios."
                 });
             }
-
 
             if (id != dto.PatientId)
             {
@@ -128,12 +119,8 @@ namespace FisioFlow_API.Controllers
                 });
             }
 
-
-
             var existingPatient = await _unitOfWork.PatientRepository
                 .GetPatientByIdAsync(id);
-
-
 
             if (existingPatient is null)
             {
@@ -143,26 +130,15 @@ namespace FisioFlow_API.Controllers
                 });
             }
 
-
-
             _mapper.Map(dto, existingPatient);
-
-
 
             await _unitOfWork.PatientRepository
                 .UpdatePatientAsync(existingPatient);
 
-
-
             await _unitOfWork.Commit();
-
-
 
             return NoContent();
         }
-
-
-
 
         // DELETE: api/Patients/{id}
         [HttpDelete("{id:int}")]
@@ -173,9 +149,7 @@ namespace FisioFlow_API.Controllers
                 var patient = await _unitOfWork.PatientRepository
                     .DeletePatientAsync(id);
 
-
                 await _unitOfWork.Commit();
-
 
                 return Ok(new
                 {

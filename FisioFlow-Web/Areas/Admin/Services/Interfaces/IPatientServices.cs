@@ -4,6 +4,9 @@ namespace FisioFlow_Web.Areas.Admin.Services.Interfaces
 {
     public interface IPatientServices
     {
+        Task<PaginationViewModel<PatientViewModel>> GetPatientsAsync(
+     int pageNumber,
+     int pageSize);
         Task<IEnumerable<PatientViewModel>> GetAllPatientsAsync();
         Task<PatientViewModel> GetPatientByIdAsync(int id);
         Task<PatientViewModel> CreatePatientAsync(PatientViewModel patientVM);

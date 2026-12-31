@@ -2,330 +2,690 @@
 
 @{
     ViewData["Title"] = "Agenda de Sessões";
+
+    var sessions = Model?.ToList() ?? new List<FisioFlow_Web.Areas.Admin.Models.SessionViewModel>();
+
+    var totalSessions = sessions.Count;
+    var totalPatients = sessions.Select(x => x.PatientName).Distinct().Count();
+    var totalPhysiotherapists = sessions.Select(x => x.PhysiotherapistName).Distinct().Count();
+    var totalDuration = sessions.Sum(x => x.Duration);
 }
 
-
-<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css"
-      rel="stylesheet" />
-
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" />
 
 <style>
-
-    .calendar-card {
-        background: white;
-        border-radius: 16px;
-        padding: 25px;
-        box-shadow: 0 10px 25px rgba(0,0,0,.08);
+    :root {
+        --primary: #059669;
+        --primary-dark: #047857;
+        --primary-light: #d1fae5;
+        --background: #f5f8f7;
+        --text-dark: #172b25;
+        --text-muted: #82918b;
+        --border: #e8efeb;
     }
 
+    .agenda-page {
+        padding: 25px;
+        background: var(--background);
+        min-height: 100vh;
+    }
 
-    .page-header {
+    .agenda-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        margin-bottom: 30px;
+        gap: 20px;
+    }
+
+    .agenda-title {
+        font-size: 29px;
+        font-weight: 800;
+        color: var(--text-dark);
+        margin-bottom: 6px;
+        letter-spacing: -.8px;
+    }
+
+    .agenda-subtitle {
+        color: var(--text-muted);
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .btn-new-session {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 13px 20px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: .2s;
+        box-shadow: 0 5px 14px rgba(5,150,105,.18);
+    }
+
+        .btn-new-session:hover {
+            background: var(--primary-dark);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
         margin-bottom: 25px;
     }
 
-
-    .page-title {
-        font-size: 28px;
-        font-weight: 700;
-        color: #047857;
+    .stat-card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        transition: .2s;
     }
 
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 22px rgba(0,0,0,.05);
+        }
 
-    .btn-new {
-        background: #10b981;
-        border: none;
-        padding: 12px 20px;
-        border-radius: 10px;
-        color: white;
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+        font-size: 19px;
+        flex-shrink: 0;
+    }
+
+    .icon-green {
+        background: #d1fae5;
+        color: #059669;
+    }
+
+    .icon-blue {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+
+    .icon-purple {
+        background: #ede9fe;
+        color: #7c3aed;
+    }
+
+    .icon-orange {
+        background: #ffedd5;
+        color: #ea580c;
+    }
+
+    .stat-label {
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    .stat-value {
+        font-size: 25px;
+        font-weight: 800;
+        color: var(--text-dark);
+        line-height: 1.2;
+    }
+
+    .calendar-card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 25px;
+        box-shadow: 0 5px 20px rgba(0,0,0,.025);
+    }
+
+    .calendar-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+        .calendar-heading h5 {
+            font-weight: 750;
+            color: var(--text-dark);
+            margin: 0;
+        }
+
+        .calendar-heading p {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin: 5px 0 0;
+        }
+
+    #calendar {
+        font-size: 13px;
+    }
+
+    .fc .fc-toolbar {
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 25px !important;
+    }
+
+    .fc .fc-toolbar-title {
+        font-size: 21px;
+        font-weight: 750;
+        color: var(--text-dark);
+    }
+
+    .fc .fc-button-primary {
+        background: white !important;
+        border: 1px solid var(--border) !important;
+        color: #53645c !important;
+        border-radius: 9px !important;
+        box-shadow: none !important;
+        font-weight: 600;
+        padding: 8px 12px !important;
+        text-transform: capitalize;
+    }
+
+        .fc .fc-button-primary:hover,
+        .fc .fc-button-primary:active,
+        .fc .fc-button-primary.fc-button-active {
+            background: var(--primary) !important;
+            border-color: var(--primary) !important;
+            color: white !important;
+        }
+
+    .fc .fc-today-button {
+        background: var(--primary-light) !important;
+        border-color: transparent !important;
+        color: var(--primary-dark) !important;
+        opacity: 1 !important;
+    }
+
+    .fc .fc-col-header-cell {
+        background: #f8faf9;
+        padding: 12px 0;
+    }
+
+    .fc .fc-col-header-cell-cushion {
+        color: #62746b;
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .fc .fc-daygrid-day-number {
+        color: #53645c;
+        padding: 10px;
+        text-decoration: none;
         font-weight: 600;
     }
 
-
-        .btn-new:hover {
-            background: #047857;
-            color: white;
-        }
-
-
-    .fc .fc-toolbar-title {
-        font-size: 22px;
-        font-weight: 700;
-        color: #047857;
+    .fc .fc-day-today {
+        background: #ecfdf5 !important;
     }
 
-
-    .fc-button-primary {
-        background: #10b981 !important;
-        border-color: #10b981 !important;
+    .fc .fc-daygrid-day-frame {
+        min-height: 105px;
     }
 
-
-        .fc-button-primary:hover {
-            background: #047857 !important;
-        }
-
-
-    .fc-event {
-        border-radius: 8px;
-        padding: 4px;
+    .fc .fc-event {
+        border: none !important;
+        border-radius: 7px;
+        padding: 4px 6px;
+        margin: 2px 4px;
         cursor: pointer;
+        font-weight: 600;
+        transition: .2s;
     }
 
+        .fc .fc-event:hover {
+            filter: brightness(.92);
+            transform: translateY(-1px);
+        }
+
+    .fc .fc-event-title {
+        font-size: 11px;
+    }
+
+    .fc .fc-timegrid-slot {
+        height: 55px;
+    }
+
+    .fc-theme-standard td,
+    .fc-theme-standard th {
+        border-color: #edf1ef;
+    }
+
+    .fc .fc-scrollgrid {
+        border-radius: 12px;
+        overflow: hidden;
+        border-color: var(--border);
+    }
+
+    .session-modal .modal-content {
+        border: none;
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .session-modal .modal-header {
+        background: #ecfdf5;
+        border: none;
+        padding: 22px;
+    }
+
+    .session-modal .modal-title {
+        font-weight: 750;
+        color: var(--primary-dark);
+    }
+
+    .session-modal .modal-body {
+        padding: 25px;
+    }
+
+    .session-info {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+        .session-info:last-child {
+            border-bottom: none;
+        }
+
+        .session-info i {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ecfdf5;
+            color: var(--primary);
+            border-radius: 10px;
+        }
+
+        .session-info small {
+            display: block;
+            color: var(--text-muted);
+            font-size: 11px;
+            margin-bottom: 3px;
+        }
+
+        .session-info strong {
+            color: var(--text-dark);
+            font-size: 14px;
+        }
+
+    @@media (max-width: 992px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .agenda-page {
+            padding: 15px;
+        }
+
+        .agenda-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .btn-new-session {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat-card {
+            padding: 12px;
+            gap: 9px;
+        }
+
+        .stat-icon {
+            width: 36px;
+            height: 36px;
+            font-size: 15px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+        }
+
+        .stat-label {
+            font-size: 10px;
+        }
+
+        .calendar-card {
+            padding: 12px;
+        }
+
+        .fc .fc-toolbar-title {
+            font-size: 17px;
+        }
+
+        .fc .fc-toolbar {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
 </style>
 
+<div class="agenda-page">
 
-<div class="container-fluid px-4">
-
-
-    <!-- Cabeçalho -->
-
-    <div class="page-header">
-
-
+    <div class="agenda-header">
         <div>
-
-            <h1 class="page-title">
-
-                <i class="fa-solid fa-calendar-days"></i>
-
+            <h1 class="agenda-title">
+                <i class="fa-solid fa-calendar-days text-success"></i>
                 Agenda de Sessões
-
             </h1>
 
-
-            <p class="text-muted">
-
-                Controle dos atendimentos dos pacientes
-
+            <p class="agenda-subtitle">
+                Gerencie os atendimentos e acompanhe os horários dos pacientes.
             </p>
-
         </div>
 
-
-
-        <a asp-action="Create"
-           class="btn btn-new">
-
+        <a asp-action="Create" class="btn-new-session">
             <i class="fa-solid fa-plus"></i>
-
             Nova Sessão
-
         </a>
-
-
     </div>
 
+    <div class="stats-grid">
 
+        <div class="stat-card">
+            <div class="stat-icon icon-green">
+                <i class="fa-solid fa-calendar-check"></i>
+            </div>
+            <div>
+                <div class="stat-label">Total de sessões</div>
+                <div class="stat-value">@totalSessions</div>
+            </div>
+        </div>
 
-    <!-- Calendário -->
+        <div class="stat-card">
+            <div class="stat-icon icon-blue">
+                <i class="fa-solid fa-users"></i>
+            </div>
+            <div>
+                <div class="stat-label">Pacientes</div>
+                <div class="stat-value">@totalPatients</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-purple">
+                <i class="fa-solid fa-user-doctor"></i>
+            </div>
+            <div>
+                <div class="stat-label">Fisioterapeutas</div>
+                <div class="stat-value">@totalPhysiotherapists</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-orange">
+                <i class="fa-solid fa-clock"></i>
+            </div>
+            <div>
+                <div class="stat-label">Tempo agendado</div>
+                <div class="stat-value">@TimeSpan.FromMinutes(totalDuration).ToString(@"h\h\ mm\m")</div>
+            </div>
+        </div>
+
+    </div>
 
     <div class="calendar-card">
 
+        <div class="calendar-heading">
+            <div>
+                <h5>
+                    <i class="fa-regular fa-calendar text-success me-2"></i>
+                    Calendário de atendimentos
+                </h5>
+                <p>Visualize suas sessões por dia, semana ou mês.</p>
+            </div>
+        </div>
 
         <div id="calendar"></div>
 
-
     </div>
-
-
 
 </div>
 
+<div class="modal fade session-modal" id="sessionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
 
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title">
+                        <i class="fa-solid fa-calendar-check me-2"></i>
+                        Detalhes da sessão
+                    </h5>
+                    <small class="text-muted">Informações do atendimento agendado</small>
+                </div>
 
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
 
+            <div class="modal-body">
+
+                <div class="session-info">
+                    <i class="fa-solid fa-user"></i>
+                    <div>
+                        <small>Paciente</small>
+                        <strong id="modalPatient"></strong>
+                    </div>
+                </div>
+
+                <div class="session-info">
+                    <i class="fa-solid fa-user-doctor"></i>
+                    <div>
+                        <small>Fisioterapeuta</small>
+                        <strong id="modalPhysiotherapist"></strong>
+                    </div>
+                </div>
+
+                <div class="session-info">
+                    <i class="fa-solid fa-calendar-day"></i>
+                    <div>
+                        <small>Data</small>
+                        <strong id="modalDate"></strong>
+                    </div>
+                </div>
+
+                <div class="session-info">
+                    <i class="fa-solid fa-clock"></i>
+                    <div>
+                        <small>Horário</small>
+                        <strong id="modalTime"></strong>
+                    </div>
+                </div>
+
+                <div class="session-info">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                    <div>
+                        <small>Duração</small>
+                        <strong id="modalDuration"></strong>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                    Fechar
+                </button>
+
+                <button type="button" class="btn btn-success" id="btnSessionDetails">
+                    <i class="fa-solid fa-eye me-1"></i>
+                    Ver detalhes
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
 
 @section Scripts {
 
-
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
-
-
 
     <script>
 
-
         document.addEventListener('DOMContentLoaded', function () {
 
+            const calendarEl = document.getElementById('calendar');
 
+            const modalElement = document.getElementById('sessionModal');
 
-            var calendarEl = document.getElementById('calendar');
+            const sessionModal = new bootstrap.Modal(modalElement);
 
+            let selectedSessionId = null;
 
+            const events = [
 
-            var calendar = new FullCalendar.Calendar(calendarEl, {
+                @foreach (var session in sessions)
+                {
+                    var start = session.Date.ToDateTime(session.Time);
+                    var end = start.AddMinutes(session.Duration);
 
+                    var title = $"{session.PatientName ?? "Paciente"} - {session.PhysiotherapistName ?? "Fisioterapeuta"}";
+
+                    var color = !string.IsNullOrEmpty(session.PhysiotherapistColor)
+                        ? session.PhysiotherapistColor
+                        : "#059669";
+
+                    <text>
+                    {
+                        id: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(session.SessionId.ToString())),
+
+                        title: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(title)),
+
+                        start: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(start.ToString("yyyy-MM-ddTHH:mm:ss"))),
+
+                        end: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(end.ToString("yyyy-MM-ddTHH:mm:ss"))),
+
+                        backgroundColor: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(color)),
+
+                        borderColor: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(color)),
+
+                        textColor: "#ffffff",
+
+                        extendedProps: {
+                            patient: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(session.PatientName ?? "Não informado")),
+
+                            physiotherapist: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(session.PhysiotherapistName ?? "Não informado")),
+
+                            duration: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(session.Duration.ToString()))
+                        }
+                    },
+                    </text>
+                }
+
+            ];
+
+            const calendar = new FullCalendar.Calendar(calendarEl, {
 
                 locale: 'pt-br',
 
-
                 initialView: 'dayGridMonth',
 
+                height: 'auto',
 
+                contentHeight: 700,
+
+                nowIndicator: true,
+
+                dayMaxEvents: 3,
+
+                navLinks: true,
+
+                selectable: true,
+
+                editable: false,
+
+                weekends: true,
 
                 headerToolbar: {
-
-
                     left: 'prev,next today',
-
-
                     center: 'title',
-
-
-                    right:
-                    'dayGridMonth,timeGridWeek,timeGridDay'
-
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
                 },
 
-
-
-                buttonText:{
-
-
-                    today:'Hoje',
-
-                    month:'Mês',
-
-                    week:'Semana',
-
-                    day:'Dia'
-
+                buttonText: {
+                    today: 'Hoje',
+                    month: 'Mês',
+                    week: 'Semana',
+                    day: 'Dia'
                 },
 
+                allDayText: 'Dia inteiro',
 
+                moreLinkText: function (num) {
+                    return '+ ' + num + ' sessões';
+                },
 
-                height:750,
+                events: events,
 
+                eventClick: function (info) {
 
+                    const event = info.event;
 
-              events: [
+                    selectedSessionId = event.id;
 
-@foreach (var session in Model)
-{
+                    document.getElementById('modalPatient').textContent =
+                        event.extendedProps.patient;
 
-    var start = session.Date.ToDateTime(session.Time);
+                    document.getElementById('modalPhysiotherapist').textContent =
+                        event.extendedProps.physiotherapist;
 
-    var end = start.AddMinutes(session.Duration);
+                    document.getElementById('modalDate').textContent =
+                        event.start.toLocaleDateString('pt-BR');
 
+                    document.getElementById('modalTime').textContent =
+                        event.start.toLocaleTimeString('pt-BR', {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
 
-    var title =
-        $"{session.PatientName ?? "Paciente"} - {session.PhysiotherapistName ?? "Fisioterapeuta"}";
+                    document.getElementById('modalDuration').textContent =
+                        event.extendedProps.duration + ' minutos';
 
-
-    <text>
-
-    {
-
-        id:
-        '@session.SessionId',
-
-
-
-        title:
-        @Html.Raw(
-            System.Text.Json.JsonSerializer.Serialize(title)
-        ),
-
-
-
-        start:
-        '@start.ToString("yyyy-MM-ddTHH:mm:ss")',
-
-
-
-        end:
-        '@end.ToString("yyyy-MM-ddTHH:mm:ss")',
-
-
-
-        backgroundColor:
-        '@(!string.IsNullOrEmpty(session.PhysiotherapistColor)
-            ? session.PhysiotherapistColor
-            : "#10b981")',
-
-
-
-        borderColor:
-        '@(!string.IsNullOrEmpty(session.PhysiotherapistColor)
-            ? session.PhysiotherapistColor
-            : "#047857")',
-
-
-
-        textColor:
-        "#ffffff",
-
-
-
-        extendedProps:
-        {
-
-            patient:
-            @Html.Raw(
-                System.Text.Json.JsonSerializer.Serialize(
-                    session.PatientName ?? ""
-                )
-            ),
-
-
-            physiotherapist:
-            @Html.Raw(
-                System.Text.Json.JsonSerializer.Serialize(
-                    session.PhysiotherapistName ?? ""
-                )
-            ),
-
-
-            duration:
-            '@session.Duration'
-
-
-        }
-
-
-    },
-
-    </text>
-
-}
-
-],
-
-
-
-
-                eventClick:function(info){
-
-
-                    let id = info.event.id;
-
-
-
-                    window.location.href =
-                    '/Admin/Sessions/Details/' + id;
-
+                    sessionModal.show();
 
                 }
 
+            });
 
+            document.getElementById('btnSessionDetails').addEventListener('click', function () {
 
+                if (selectedSessionId) {
+                    window.location.href =
+                        '@Url.Action("Details", "Sessions", new { area = "Admin" })/' + encodeURIComponent(selectedSessionId);
+                }
 
             });
 
-
-
             calendar.render();
-
-
 
         });
 
-
-
     </script>
-
-
 }
